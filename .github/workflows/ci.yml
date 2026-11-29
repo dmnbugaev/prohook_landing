@@ -1,0 +1,41 @@
+name: CI
+
+# Проверки качества на каждой ветке, кроме main (main проверяет deploy.yml).
+# Тесты tests/visual-check.mjs и state-check.mjs в CI не запускаются:
+# они заимствуют Playwright/axe из соседнего ProHook_WebSite/node_modules
+# (нет в зависимостях и в репозитории) — это локальный инструмент проверки.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Formatting (prettier)
+        run: npm run format:check
+
+      - name: Typecheck (vue-tsc)
+        run: npm run typecheck
+
+      - name: Static build (nuxt generate)
+        run: npm run generate
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: landing-public
+          path: .output/public
+          retention-days: 7

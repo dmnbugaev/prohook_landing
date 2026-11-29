@@ -1,0 +1,64 @@
+name: Deploy
+
+# Сборка и выкладка лендинга на vapeserver при пуше в main (или вручную).
+# Схема повторяет ручной деплой из DEPLOY.md §4:
+#   rsync сборки -> ~/prohook-landing-staging на сервере ->
+#   rsync --delete в /var/www/prohook-landing (владелец admin, sudo не нужен;
+#   nginx читает файлы как www-data по a+rX).
+# Секреты (Settings → Secrets → Actions):
+#   DEPLOY_SSH_KEY  — приватный ed25519-ключ (pubkey в ~/.ssh/authorized_keys)
+#   DEPLOY_HOST     — 5.63.158.22
+#   DEPLOY_PORT     — 22222
+#   DEPLOY_USER     — admin
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Static build (nuxt generate)
+        run: npm run generate
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.DEPLOY_PORT }}" "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload static build to staging
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.DEPLOY_PORT }}" \
+            .output/public/ \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_STAGING }}"
+
+      - name: Publish to web root
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.DEPLOY_PORT }}" \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'rsync -a --delete "${{ secrets.DEPLOY_STAGING }}/" /var/www/prohook-landing/ && chmod -R a+rX /var/www/prohook-landing'
+
+      - name: Smoke check
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://xn--j1ahceql.xn--p1ai/)
+          echo "landing HTTP $code"
+          test "$code" = "200"
+          curl -s https://xn--j1ahceql.xn--p1ai/ | grep -q "ПроХук"

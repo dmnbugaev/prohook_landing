@@ -1,0 +1,6 @@
+# ПроХук — лендинг https://прохук.рф
+# Единственная страница — маршрут по официальным ресурсам сети.
+User-agent: *
+Allow: /
+
+Sitemap: https://xn--j1ahceql.xn--p1ai/sitemap.xml

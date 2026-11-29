@@ -1,0 +1,137 @@
+@import "@fontsource-variable/golos-text";
+@import "./tokens.css";
+
+/* Базовые стили — сокращённое зеркало main.css основного сайта:
+   те же reset, типографика, фокус и выделение, но без стилей
+   каталога и сцен героя. */
+:root {
+  color: var(--ink);
+  background: var(--background);
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+  line-height: var(--leading-body);
+  font-synthesis: none;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+}
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  overflow-wrap: anywhere;
+}
+/* Заголовок первого экрана лендинга — тот же стиль героя основного
+   сайта: extrabold, отрицательный трекинг, крупный кегль. */
+h1 {
+  font-weight: var(--weight-extrabold);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--background);
+}
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+.caption {
+  color: var(--text-secondary);
+  font-size: var(--font-caption);
+  line-height: 20px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  transform: translateY(calc(-100% - 32px));
+  z-index: 100;
+  padding: 16px;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.skip-link:focus {
+  transform: none;
+}
+/* Каскадное появление контента при загрузке (как hero-fade-up
+   основного сайта): скрытое состояние включается только после
+   гидрации — без JS и до неё всё видно, расхождений нет. */
+html.js-enter [data-enter] {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: landing-fade-up 0.6s ease-out forwards;
+  animation-delay: calc(var(--enter-step, 0) * 80ms);
+}
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html.js-enter [data-enter] {
+    opacity: 1;
+    transform: none;
+  }
+}
