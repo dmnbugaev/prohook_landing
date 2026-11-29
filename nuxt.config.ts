@@ -1,17 +1,25 @@
 // Лендинг-маршрутизатор ПроХук: самостоятельное статическое приложение
-// (nuxt generate), без бэкенда и внешних сервисов — только самодостаточные
-// ресурсы. CSP поэтому заметно строже основного сайта: никаких
-// 'unsafe-eval', сторонних скриптов и трекеров нет.
+// (nuxt generate), без бэкенда — только самодостаточные ресурсы и один
+// внешний сервис: счётчик Яндекс Метрики (тот же, что на основном сайте).
+// CSP строже основного сайта: никаких 'unsafe-eval'; mc.yandex.ru разрешён
+// только в script-src, img-src и connect-src и грузится исключительно после
+// согласия на аналитические cookie (app/plugins/yandex-metrika.client.ts).
+// frame-src остаётся 'self': скрытый iframe Метрики (запрос кросс-сайтового
+// идентификатора) блокируется, в консоли будет ошибка CSP — на учёт
+// просмотров это не влияет, решение владельца.
+// Продакшн отдаёт статику Nginx, а не Nitro: та же политика продублирована
+// в сниппете /etc/nginx/snippets/prohook-landing-security-headers.conf
+// (DEPLOY.md §5.1) — менять в обоих местах.
 // 'unsafe-inline' для script-src обязателен: Nuxt передаёт состояние SSR
 // inline-скриптом; для style-src — Vue-стили. См. тот же подход в
 // ProHook_WebSite/nuxt.config.ts (docs/COMPLIANCE.md).
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://mc.yandex.ru",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  "connect-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "connect-src 'self' https://mc.yandex.ru",
+  "script-src 'self' 'unsafe-inline' https://mc.yandex.ru",
   "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -27,6 +35,11 @@ export default defineNuxtConfig({
       // сериализуется в punycode — см. app/config/site.ts).
       // Переменная окружения: NUXT_PUBLIC_SITE_URL.
       siteUrl: "https://прохук.рф",
+      // Яндекс.Метрика: auto — грузить счётчик (после согласия) только в
+      // production-сборке на публичном домене; 0 — никогда; 1 — всегда
+      // (локальные проверки интеграции с заглушкой mc.yandex.ru).
+      // Переменная окружения: NUXT_PUBLIC_METRIKA_ENABLED.
+      metrikaEnabled: "auto",
     },
   },
   devtools: { enabled: false },

@@ -83,4 +83,9 @@ useHead({
 
 <template>
   <NuxtPage />
+  <!-- Баннер согласия на аналитические cookie — только на клиенте:
+       пререндеренный HTML не знает о решении посетителя. -->
+  <ClientOnly>
+    <LandingCookieConsent />
+  </ClientOnly>
 </template>

@@ -33,6 +33,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Страховка для main (CI-ветки этот пайплайн не проверяет).
+      - name: Unit tests (consent, counter decision)
+        run: npm run test:unit
+
       - name: Static build (nuxt generate)
         run: npm run generate
 

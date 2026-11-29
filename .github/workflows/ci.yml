@@ -4,6 +4,8 @@ name: CI
 # Тесты tests/visual-check.mjs и state-check.mjs в CI не запускаются:
 # они заимствуют Playwright/axe из соседнего ProHook_WebSite/node_modules
 # (нет в зависимостях и в репозитории) — это локальный инструмент проверки.
+# Юнит-тесты tests/*.test.mjs зависимостей не требуют (Node 22.18+ снимает
+# типы TypeScript сам) — идут и в CI, и перед деплоем.
 on:
   push:
     branches-ignore: [main]
@@ -29,6 +31,9 @@ jobs:
 
       - name: Typecheck (vue-tsc)
         run: npm run typecheck
+
+      - name: Unit tests (consent, counter decision)
+        run: npm run test:unit
 
       - name: Static build (nuxt generate)
         run: npm run generate
