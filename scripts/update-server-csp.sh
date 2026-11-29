@@ -6,13 +6,12 @@
 # аналитические cookie (152-ФЗ); CSP должен пропускать его заранее —
 # запросы без согласия из браузера не уходят.
 #
-# Запуск на сервере vapeserver (нужен sudo-пароль admin):
-#
+# Запуск на сервере (нужен sudo-пароль admin):
 #   scp -P 22222 scripts/update-server-csp.sh admin@5.63.158.22:/tmp/
-#   ssh -t -p 22222 admin@5.63.158.22 'sh /tmp/update-server-csp.sh'
+#   ssh -t -p 22222 admin@5.63.158.22 'sudo sh /tmp/update-server-csp.sh'
 #
 # Что делает: бэкап сниппета, замена трёх директив, nginx -t и только при
-# успехе — reload. Согласие на запуск даёт владелец (интерактивный sudo).
+# успехе — reload. Откат: восстановить файл из $BACKUP и reload.
 set -eu
 
 SNIPPET=/etc/nginx/snippets/prohook-landing-security-headers.conf
@@ -30,23 +29,22 @@ fi
 cp "$SNIPPET" "$BACKUP"
 echo "Бэкап: $BACKUP"
 
-# По одной директиве, только если host ещё не упомянут в ней.
 sed -i.bak-tmp \
-    -e "/img-src /s/data:/data: https:\/\/mc.yandex.ru/" \
-    -e "/connect-src /s/'self'/'self' https:\/\/mc.yandex.ru/" \
-    -e "/script-src /s/'unsafe-inline'/'unsafe-inline' https:\/\/mc.yandex.ru/" \
+    -e "/img-src /s|data:|data: https://mc.yandex.ru|" \
+    -e "/connect-src /s|'self'|'self' https://mc.yandex.ru|" \
+    -e "/script-src /s|'unsafe-inline'|'unsafe-inline' https://mc.yandex.ru|" \
     "$SNIPPET"
 rm -f "${SNIPPET}.bak-tmp"
 
 echo "=== обновлённый сниппет ==="
 cat "$SNIPPET"
 
-if ! nginx -t 2>&1; then
+if ! nginx -t; then
     echo "nginx -t провален — откатываю правку." >&2
     cp "$BACKUP" "$SNIPPET"
     nginx -t
     exit 1
 fi
 
-sudo systemctl reload nginx
-echo "Nginx перезагружен. Проверка: curl -sI https://прохук.рф/ | grep -i content-security"
+systemctl reload nginx
+echo "Nginx перезагружен. Проверка: curl -sI https://xn--j1ahceql.xn--p1ai/ | grep -i content-security"
